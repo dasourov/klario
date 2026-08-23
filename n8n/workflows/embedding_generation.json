@@ -1,0 +1,15 @@
+{
+  "name": "Embedding Generation Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "embedding-generation"
+      },
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1
+    }
+  ],
+  "connections": {}
+}
