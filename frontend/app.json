@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "Klario - Document Navigator",
+    "slug": "klario-document-navigator",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./public/favicon.ico",
+    "scheme": "klario",
+    "userInterfaceStyle": "automatic",
+    "primaryColor": "#fe4810",
+    "splash": {
+      "image": "./public/favicon.ico",
+      "resizeMode": "contain",
+      "backgroundColor": "#fe4810"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "dev.lovable.klario"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#fe4810"
+      },
+      "package": "dev.lovable.klario"
+    },
+    "web": {
+      "favicon": "./public/favicon.ico"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font"
+    ]
+  }
+}
