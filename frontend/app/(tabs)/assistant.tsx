@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { Sparkles, Send, FileText, Bot, User, HelpCircle } from 'lucide-react-native';
 import { AppHeaderMobile } from '../../src/components/mobile/AppHeaderMobile';
+import { useAuth } from '../../src/context/AuthContext';
 import { colors } from '../../src/theme/colors';
 
 interface ChatMessage {
@@ -23,11 +24,14 @@ interface ChatMessage {
 }
 
 export default function AssistantScreen() {
+  const { user } = useAuth();
+  const firstName = user?.full_name?.trim()?.split(' ')[0] || user?.email?.split('@')[0] || 'there';
+
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: '1',
       sender: 'assistant',
-      text: 'Guten Tag, Shishir! I am your Klario Document AI Assistant. I can answer questions, summarize notices, or translate legal terms across all your saved documents.',
+      text: `Guten Tag, ${firstName}! I am your Klario Document AI Assistant. I can answer questions, summarize notices, or translate legal terms across all your saved documents.`,
       time: '12:00 PM',
     },
     {

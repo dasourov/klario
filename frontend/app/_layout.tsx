@@ -20,6 +20,7 @@ export default function RootLayout() {
           <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Screen name="login" options={{ headerShown: false, animation: 'fade' }} />
           <Stack.Screen name="register" options={{ headerShown: false, animation: 'slide_from_right' }} />
+          <Stack.Screen name="verify-email" options={{ headerShown: false, animation: 'slide_from_right' }} />
           <Stack.Screen name="forgot-password" options={{ headerShown: false, animation: 'slide_from_right' }} />
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="document/[id]" options={{ headerShown: false, presentation: 'card' }} />

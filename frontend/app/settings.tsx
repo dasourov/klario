@@ -15,12 +15,15 @@ import { colors } from '../src/theme/colors';
 
 export default function SettingsScreen() {
   const router = useRouter();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
 
   const [onDeviceOcr, setOnDeviceOcr] = useState(true);
   const [autoMasking, setAutoMasking] = useState(true);
   const [notifications, setNotifications] = useState(true);
   const [darkMode, setDarkMode] = useState(false);
+
+  const displayName = user?.full_name?.trim() || user?.email?.split('@')[0] || 'Klario User';
+  const displayEmail = user?.email || 'user@example.com';
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -47,8 +50,8 @@ export default function SettingsScreen() {
             <User size={24} color="#ffffff" />
           </View>
           <View style={styles.profileInfo}>
-            <Text style={styles.userName}>Shishir Sharma</Text>
-            <Text style={styles.userEmail}>Primary Residence: München</Text>
+            <Text style={styles.userName}>{displayName}</Text>
+            <Text style={styles.userEmail}>{displayEmail}</Text>
           </View>
         </View>
 

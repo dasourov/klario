@@ -18,7 +18,7 @@ from app.api.v1 import (
 api_v1_router = APIRouter()
 
 api_v1_router.include_router(health.router, tags=["Health"])
-api_v1_router.include_router(auth.router, prefix="/auth", tags=["Auth"])
+api_v1_router.include_router(auth.router)
 api_v1_router.include_router(users.router, prefix="/users", tags=["Users"])
 api_v1_router.include_router(documents.router, prefix="/documents", tags=["Documents"])
 api_v1_router.include_router(document_files.router, prefix="/document-files", tags=["Document Files"])

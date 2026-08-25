@@ -1,7 +1,7 @@
 from app.models.user import User
 from app.models.session import UserSession
-from app.models.email_verification import EmailVerification
-from app.models.password_reset import PasswordReset
+from app.models.email_verification import EmailVerificationToken
+from app.models.password_reset import PasswordResetToken
 from app.models.category import Category
 from app.models.document import Document
 from app.models.document_file import DocumentFile
@@ -20,8 +20,8 @@ from app.models.audit_log import AuditLog
 __all__ = [
     "User",
     "UserSession",
-    "EmailVerification",
-    "PasswordReset",
+    "EmailVerificationToken",
+    "PasswordResetToken",
     "Category",
     "Document",
     "DocumentFile",

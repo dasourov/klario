@@ -9,14 +9,34 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     API_V1_STR: str = "/api/v1"
     SECRET_KEY: str = "super-secret-jwt-key-change-in-production-klario"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 8  # 8 days
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 15  # 15 minutes short-lived
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7  # 7 days
+    EMAIL_VERIFICATION_TOKEN_EXPIRE_HOURS: int = 24
+    PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: int = 60
+
+    # Cookie Security
+    COOKIE_SECURE: bool = False
+    COOKIE_SAMESITE: str = "lax"
+    COOKIE_DOMAIN: Optional[str] = None
+    FRONTEND_URL: str = "http://localhost:8081"
+
+    # Email
+    EMAIL_PROVIDER: str = "console"
+    EMAIL_PROVIDER_API_KEY: str = ""
+    EMAIL_FROM: str = "onboarding@resend.dev"
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_TLS: bool = True
 
     # CORS
     BACKEND_CORS_ORIGINS: List[str] = [
         "http://localhost:3000",
         "http://localhost:8081",
         "http://localhost:5173",
-        "*"
+        "http://localhost:19006"
     ]
 
     # Database
@@ -52,9 +72,21 @@ class Settings(BaseSettings):
     )
 
     def get_database_url(self) -> str:
-        if self.DATABASE_URL:
-            return self.DATABASE_URL
-        return f"postgresql+asyncpg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_SERVER}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
+        url = self.DATABASE_URL
+        if not url:
+            url = f"postgresql+asyncpg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_SERVER}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
+        
+        if url.startswith("postgresql://"):
+            url = url.replace("postgresql://", "postgresql+asyncpg://", 1)
+
+        # Convert sslmode query parameter to ssl for asyncpg compatibility
+        if "sslmode=" in url:
+            url = url.replace("sslmode=require", "ssl=require").replace("sslmode=verify-full", "ssl=require").replace("sslmode=verify-ca", "ssl=require")
+
+        if "channel_binding=" in url:
+            url = url.replace("&channel_binding=require", "").replace("channel_binding=require&", "").replace("channel_binding=require", "")
+
+        return url
 
 
 settings = Settings()

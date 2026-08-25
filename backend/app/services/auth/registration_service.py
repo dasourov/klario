@@ -1,21 +1,54 @@
+from typing import Optional
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.core.security import get_password_hash
-from app.db.repositories.user import UserRepository
-from app.core.exceptions import ConflictException
+
+from app.core.exceptions import UserAlreadyExistsException
+from app.core.security import hash_password
 from app.models.user import User
+from app.schemas.auth.register import RegisterRequest, RegisterResponse
+from app.services.auth.email_verification_service import EmailVerificationService
+from app.services.auth.password_service import validate_password_strength
 
 
 class RegistrationService:
-    def __init__(self, db: AsyncSession):
-        self.user_repo = UserRepository(db)
+    @staticmethod
+    async def register_user(db: AsyncSession, request: RegisterRequest) -> RegisterResponse:
+        """Process user registration."""
+        normalized_email = request.email.strip().lower()
 
-    async def register(self, email: str, password: str, full_name: str) -> User:
-        existing = await self.user_repo.get_by_email(email)
-        if existing:
-            raise ConflictException("User with this email already exists")
-        hashed_password = get_password_hash(password)
-        return await self.user_repo.create({
-            "email": email,
-            "hashed_password": hashed_password,
-            "full_name": full_name,
-        })
+        # Validate password strength
+        validate_password_strength(request.password)
+
+        # Check existing user
+        result = await db.execute(select(User).where(User.email == normalized_email))
+        existing_user = result.scalar_one_or_none()
+
+        if existing_user:
+            raise UserAlreadyExistsException("An account with this email address already exists.")
+
+        # Hash password using Argon2id
+        hashed_pwd = hash_password(request.password)
+
+        # Create User
+        user = User(
+            email=normalized_email,
+            password_hash=hashed_pwd,
+            full_name=request.full_name,
+            is_active=True,
+            email_verified=False,
+        )
+        db.add(user)
+        await db.flush()
+
+        # Generate & send email verification token
+        await EmailVerificationService.create_and_send_verification_token(db, user)
+
+        await db.commit()
+        await db.refresh(user)
+
+        return RegisterResponse(
+            id=user.id,
+            email=user.email,
+            email_verified=user.email_verified,
+            message="Registration successful. Please check your email to verify your account.",
+        )

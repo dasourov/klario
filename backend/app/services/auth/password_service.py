@@ -1,9 +1,11 @@
-from app.core.security import get_password_hash, verify_password
+from app.core.exceptions import InvalidTokenException
 
 
-class PasswordService:
-    def hash_password(self, password: str) -> str:
-        return get_password_hash(password)
+def validate_password_strength(password: str) -> None:
+    """Validate password rules: minimum length and basic quality checks."""
+    if len(password) < 8:
+        raise InvalidTokenException("Password must be at least 8 characters long.")
 
-    def verify(self, plain_password: str, hashed_password: str) -> bool:
-        return verify_password(plain_password, hashed_password)
+    common_passwords = {"password", "12345678", "qwertyuiop", "admin123", "klario123"}
+    if password.lower() in common_passwords:
+        raise InvalidTokenException("Password is too weak or common. Please choose a stronger password.")

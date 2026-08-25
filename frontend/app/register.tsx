@@ -10,10 +10,9 @@ import {
   Platform,
   ScrollView,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { User, Mail, Lock, Eye, EyeOff, Check, ShieldCheck, ArrowRight } from 'lucide-react-native';
+import { User, Mail, Lock, Eye, EyeOff, Check, ShieldCheck, ArrowRight, AlertCircle } from 'lucide-react-native';
 import { useAuth } from '../src/context/AuthContext';
 import { colors } from '../src/theme/colors';
 
@@ -26,33 +25,44 @@ export default function RegisterScreen() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [agreedTerms, setAgreedTerms] = useState(true);
+  const [agreedTerms, setAgreedTerms] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleRegister = async () => {
+    setErrorMessage(null);
+
     if (!name.trim() || !email.trim() || !password.trim()) {
-      Alert.alert('Missing Info', 'Please fill in all required fields.');
+      setErrorMessage('Please fill in all required fields.');
       return;
     }
 
     if (password !== confirmPassword) {
-      Alert.alert('Password Mismatch', 'Passwords do not match. Please verify.');
+      setErrorMessage('Passwords do not match. Please verify.');
       return;
     }
 
     if (!agreedTerms) {
-      Alert.alert('Terms Required', 'Please accept the Terms of Service & Privacy Shield Policy.');
+      setErrorMessage('Please accept the Terms of Service and Privacy Shield Policy to create your account.');
       return;
     }
 
     setLoading(true);
     try {
-      await register(name, email, password);
+      const res = await register(name.trim(), email.trim(), password);
       setLoading(false);
-      router.replace('/(tabs)');
-    } catch (e) {
+
+      if (res.success) {
+        router.push({
+          pathname: '/verify-email' as any,
+          params: { email: email.trim() },
+        });
+      } else {
+        setErrorMessage(res.error || 'Could not create account. Please try again.');
+      }
+    } catch {
       setLoading(false);
-      Alert.alert('Registration Failed', 'Could not create account. Please try again.');
+      setErrorMessage('An unexpected error occurred during registration.');
     }
   };
 
@@ -78,6 +88,14 @@ export default function RegisterScreen() {
 
             {/* Form Card */}
             <View style={styles.formCard}>
+              {/* In-App Error Alert Banner */}
+              {errorMessage && (
+                <View style={styles.errorBanner}>
+                  <AlertCircle size={18} color={colors.status.actionRequired.text} style={styles.errorIcon} />
+                  <Text style={styles.errorText}>{errorMessage}</Text>
+                </View>
+              )}
+
               {/* Full Name */}
               <View style={styles.inputGroup}>
                 <Text style={styles.label}>Full Name</Text>
@@ -88,7 +106,10 @@ export default function RegisterScreen() {
                     placeholder="Shishir Sharma"
                     placeholderTextColor={colors.textMuted}
                     value={name}
-                    onChangeText={setName}
+                    onChangeText={(val) => {
+                      setName(val);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
                   />
                 </View>
               </View>
@@ -105,7 +126,10 @@ export default function RegisterScreen() {
                     keyboardType="email-address"
                     autoCapitalize="none"
                     value={email}
-                    onChangeText={setEmail}
+                    onChangeText={(val) => {
+                      setEmail(val);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
                   />
                 </View>
               </View>
@@ -116,16 +140,22 @@ export default function RegisterScreen() {
                 <View style={styles.inputWrapper}>
                   <Lock size={18} color={colors.textMuted} style={styles.inputIcon} />
                   <TextInput
-                    style={styles.input}
+                    style={[styles.input, styles.passwordInput]}
                     placeholder="At least 8 characters"
                     placeholderTextColor={colors.textMuted}
                     secureTextEntry={!showPassword}
+                    autoCapitalize="none"
+                    autoCorrect={false}
                     value={password}
-                    onChangeText={setPassword}
+                    onChangeText={(val) => {
+                      setPassword(val);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
                   />
                   <TouchableOpacity
                     onPress={() => setShowPassword(!showPassword)}
                     style={styles.eyeBtn}
+                    activeOpacity={0.7}
                   >
                     {showPassword ? (
                       <EyeOff size={18} color={colors.textMuted} />
@@ -142,20 +172,39 @@ export default function RegisterScreen() {
                 <View style={styles.inputWrapper}>
                   <Lock size={18} color={colors.textMuted} style={styles.inputIcon} />
                   <TextInput
-                    style={styles.input}
+                    style={[styles.input, styles.passwordInput]}
                     placeholder="Repeat password"
                     placeholderTextColor={colors.textMuted}
                     secureTextEntry={!showPassword}
+                    autoCapitalize="none"
+                    autoCorrect={false}
                     value={confirmPassword}
-                    onChangeText={setConfirmPassword}
+                    onChangeText={(val) => {
+                      setConfirmPassword(val);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
                   />
+                  <TouchableOpacity
+                    onPress={() => setShowPassword(!showPassword)}
+                    style={styles.eyeBtn}
+                    activeOpacity={0.7}
+                  >
+                    {showPassword ? (
+                      <EyeOff size={18} color={colors.textMuted} />
+                    ) : (
+                      <Eye size={18} color={colors.textMuted} />
+                    )}
+                  </TouchableOpacity>
                 </View>
               </View>
 
               {/* Terms Agreement Checkbox */}
               <TouchableOpacity
                 style={styles.termsRow}
-                onPress={() => setAgreedTerms(!agreedTerms)}
+                onPress={() => {
+                  setAgreedTerms(!agreedTerms);
+                  if (errorMessage) setErrorMessage(null);
+                }}
                 activeOpacity={0.8}
               >
                 <View
@@ -174,7 +223,7 @@ export default function RegisterScreen() {
 
               {/* Submit Button */}
               <TouchableOpacity
-                style={styles.submitBtn}
+                style={[styles.submitBtn, !agreedTerms && styles.submitBtnDisabled]}
                 onPress={handleRegister}
                 disabled={loading}
                 activeOpacity={0.85}
@@ -198,11 +247,11 @@ export default function RegisterScreen() {
               </TouchableOpacity>
             </View>
 
-            {/* Privacy Note */}
-            <View style={styles.securityNote}>
-              <ShieldCheck size={14} color={colors.primary} />
+            {/* Structured Security Badge */}
+            <View style={styles.securityBadge}>
+              <ShieldCheck size={16} color={colors.primary} style={styles.securityIcon} />
               <Text style={styles.securityText}>
-                All documents are stored with hardware-level encryption.
+                All documents are protected with hardware-level encryption & privacy shield.
               </Text>
             </View>
           </View>
@@ -234,25 +283,27 @@ const styles = StyleSheet.create({
   },
   header: {
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 22,
   },
   appName: {
-    fontSize: 18,
+    fontSize: 30,
     fontWeight: '800',
     color: colors.primary,
+    letterSpacing: 0.5,
     marginBottom: 4,
   },
   title: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: colors.text,
-    marginBottom: 4,
+    fontSize: 18,
+    fontWeight: '600',
+    color: colors.textSecondary,
+    marginBottom: 6,
   },
   subtitle: {
     fontSize: 13,
-    color: colors.textSecondary,
+    color: colors.textMuted,
     textAlign: 'center',
     lineHeight: 18,
+    paddingHorizontal: 16,
   },
   formCard: {
     backgroundColor: colors.surface,
@@ -265,7 +316,29 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 8,
     elevation: 2,
-    marginBottom: 24,
+    marginBottom: 20,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.status.actionRequired.bg,
+    borderWidth: 1,
+    borderColor: colors.status.actionRequired.border,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 16,
+  },
+  errorIcon: {
+    marginRight: 10,
+    flexShrink: 0,
+  },
+  errorText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.status.actionRequired.text,
+    lineHeight: 18,
   },
   inputGroup: {
     marginBottom: 14,
@@ -292,7 +365,18 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     fontSize: 14,
+    fontWeight: '400',
     color: colors.text,
+    fontFamily: Platform.select({
+      ios: 'System',
+      android: 'sans-serif',
+      default: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+    }),
+  },
+  passwordInput: {
+    fontSize: 15,
+    fontWeight: '400',
+    letterSpacing: 0.5,
   },
   eyeBtn: {
     padding: 6,
@@ -342,6 +426,9 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 3,
   },
+  submitBtnDisabled: {
+    opacity: 0.65,
+  },
   submitBtnText: {
     fontSize: 16,
     fontWeight: '700',
@@ -352,7 +439,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    marginBottom: 24,
+    marginBottom: 20,
   },
   loginPrompt: {
     fontSize: 14,
@@ -363,20 +450,27 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.primary,
   },
-  securityNote: {
+  securityBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
     backgroundColor: colors.primaryLight,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
     borderRadius: 12,
   },
+  securityIcon: {
+    marginRight: 8,
+    flexShrink: 0,
+  },
   securityText: {
+    flex: 1,
     fontSize: 11,
     fontWeight: '600',
     color: colors.primary,
-    textAlign: 'center',
+    lineHeight: 16,
+    textAlign: 'left',
   },
 });

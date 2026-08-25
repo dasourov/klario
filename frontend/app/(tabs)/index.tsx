@@ -25,12 +25,43 @@ import { DocumentCardMobile } from '../../src/components/mobile/DocumentCardMobi
 import { ActionCardMobile } from '../../src/components/mobile/ActionCardMobile';
 import { documentsData, actionsData, categoriesData } from '../../src/services/mobileData';
 import { ActionItem } from '../../src/lib/types';
+import { useAuth } from '../../src/context/AuthContext';
 import { colors } from '../../src/theme/colors';
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { user } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [actions, setActions] = useState<ActionItem[]>(actionsData);
+
+  const getFirstName = (): string => {
+    if (user?.full_name?.trim()) {
+      return user.full_name.trim().split(' ')[0];
+    }
+    if (user?.email?.trim()) {
+      const username = user.email.split('@')[0];
+      return username.charAt(0).toUpperCase() + username.slice(1);
+    }
+    return 'Student';
+  };
+
+  const getFormattedDate = (): string => {
+    const now = new Date();
+    const options: Intl.DateTimeFormatOptions = {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    };
+    return now.toLocaleDateString('en-US', options);
+  };
+
+  const getGreetingPrefix = (): string => {
+    const hour = new Date().getHours();
+    if (hour >= 5 && hour < 12) return 'Guten Morgen';
+    if (hour >= 12 && hour < 18) return 'Guten Tag';
+    return 'Guten Abend';
+  };
 
   const toggleAction = (id: string) => {
     setActions((prev) =>
@@ -65,8 +96,8 @@ export default function HomeScreen() {
         {/* Welcome Banner */}
         <View style={styles.heroCard}>
           <View style={styles.heroTextContainer}>
-            <Text style={styles.heroDate}>Wednesday, 12 August 2026</Text>
-            <Text style={styles.heroTitle}>Guten Tag, Shishir 👋</Text>
+            <Text style={styles.heroDate}>{getFormattedDate()}</Text>
+            <Text style={styles.heroTitle}>{`${getGreetingPrefix()}, ${getFirstName()} 👋`}</Text>
             <Text style={styles.heroSubtitle}>
               You have <Text style={styles.heroHighlight}>{pendingActions.length} pending actions</Text> across your documents.
             </Text>

@@ -2,5 +2,5 @@ from pydantic import BaseModel, Field
 
 
 class ResetPasswordRequest(BaseModel):
-    token: str
-    new_password: str = Field(min_length=8)
+    token: str = Field(..., min_length=1, max_length=255)
+    new_password: str = Field(..., min_length=8, max_length=128)
